@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Timer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --border: #E8E5E0;
+    --text: #1A1917;
+    --muted: #9B9690;
+    --accent: #D4622A;
+    --accent-light: #FAE8DC;
+    --green: #2D7D6F;
+    --green-light: #D5EDE9;
+    --font-display: 'Playfair Display', serif;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .page-subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 300;
+    margin-bottom: 40px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 36px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+
+  /* --- TIMER DISPLAY --- */
+  .timer-display {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .session-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .session-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background 0.3s;
+  }
+
+  .session-dot.running {
+    background: var(--accent);
+    animation: pulse 1.2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .time {
+    font-family: var(--font-mono);
+    font-size: 5rem;
+    font-weight: 300;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    line-height: 1;
+    transition: color 0.3s;
+  }
+
+  .time.running { color: var(--accent); }
+
+  .time-ms {
+    font-size: 1.8rem;
+    opacity: 0.4;
+  }
+
+  /* --- TOPIC INPUT --- */
+  .topic-wrap {
+    margin-bottom: 24px;
+  }
+
+  .topic-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .topic-input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .topic-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+
+  .topic-input::placeholder { color: var(--muted); }
+
+  /* --- BUTTONS --- */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    flex: 1;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.01em;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: #333; transform: translateY(-1px); }
+
+  .btn-stop {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-stop:hover { background: #c0561f; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    flex: 0 0 auto;
+    padding: 12px 16px;
+  }
+
+  .btn-secondary:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+
+  .btn:active { transform: scale(0.98); }
+
+  /* --- DIVIDER --- */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 32px 0;
+  }
+
+  /* --- SESSION LIST --- */
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .history-title {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .history-count {
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2px 10px;
+  }
+
+  .session-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .session-list::-webkit-scrollbar { width: 4px; }
+  .session-list::-webkit-scrollbar-track { background: transparent; }
+  .session-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .session-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    animation: slideIn 0.25s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .session-index {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .session-info { flex: 1; min-width: 0; }
+
+  .session-topic {
+    font-size: 0.88rem;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+  }
+
+  .session-time-info {
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .session-duration {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--green);
+    background: var(--green-light);
+    padding: 3px 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    line-height: 1;
+    transition: all 0.15s;
+  }
+
+  .delete-btn:hover { color: var(--accent); background: var(--accent-light); }
+
+  /* --- STATS --- */
+  .stats-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .stat {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 28px 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .empty-icon { font-size: 1.8rem; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<h1 class="page-title">Study Timer</h1>
+<p class="page-subtitle">Suivi de sessions de travail</p>
+
+<div class="card">
+  <!-- Timer -->
+  <div class="timer-display">
+    <div class="session-label">
+      <span class="session-dot" id="dot"></span>
+      <span id="status-label">En attente</span>
+    </div>
+    <div class="time" id="time">
+      00:00<span class="time-ms" id="time-ms">:00</span>
+    </div>
+  </div>
+
+  <!-- Topic -->
+  <div class="topic-wrap">
+    <label class="topic-label" for="topic">Sujet / Cours</label>
+    <input class="topic-input" id="topic" type="text" placeholder="ex. Mathématiques — Chapitre 4" maxlength="80" />
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row" id="btn-row">
+    <button class="btn btn-primary" id="btn-start" onclick="startTimer()">▶ Démarrer</button>
+  </div>
+
+  <hr class="divider">
+
+  <!-- History -->
+  <div class="history-header">
+    <span class="history-title">Sessions</span>
+    <span class="history-count" id="session-count">0 session</span>
+  </div>
+
+  <div class="session-list" id="session-list">
+    <div class="empty">
+      <div class="empty-icon">📚</div>
+      Aucune session pour l'instant.<br>Lance le timer pour commencer.
+    </div>
+  </div>
+
+  <div class="stats-row" id="stats-row" style="display:none">
+    <div class="stat">
+      <div class="stat-value" id="stat-total">0m</div>
+      <div class="stat-label">Total</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-avg">0m</div>
+      <div class="stat-label">Moyenne</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="stat-count">0</div>
+      <div class="stat-label">Sessions</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let startTime = null;
+  let elapsed = 0;
+  let interval = null;
+  let running = false;
+  let sessions = JSON.parse(localStorage.getItem('study-sessions') || '[]');
+
+  function pad(n) { return String(Math.floor(n)).padStart(2, '0'); }
+
+  function formatDuration(ms) {
+    const s = Math.floor(ms / 1000);
+    const m = Math.floor(s / 60);
+    const h = Math.floor(m / 60);
+    if (h > 0) return `${h}h ${pad(m % 60)}m`;
+    if (m > 0) return `${m}m ${pad(s % 60)}s`;
+    return `${s}s`;
+  }
+
+  function formatTime(ms) {
+    const s = Math.floor(ms / 1000);
+    const m = Math.floor(s / 60);
+    const h = Math.floor(m / 60);
+    const sec = s % 60;
+    const min = m % 60;
+    const cs = Math.floor((ms % 1000) / 10);
+    if (h > 0) return { main: `${pad(h)}:${pad(min)}:${pad(sec)}`, ms: `:${pad(cs)}` };
+    return { main: `${pad(min)}:${pad(sec)}`, ms: `:${pad(cs)}` };
+  }
+
+  function updateDisplay() {
+    const now = running ? Date.now() - startTime + elapsed : elapsed;
+    const { main, ms } = formatTime(now);
+    document.getElementById('time').childNodes[0].textContent = main;
+    document.getElementById('time-ms').textContent = ms;
+  }
+
+  function startTimer() {
+    startTime = Date.now();
+    running = true;
+    interval = setInterval(updateDisplay, 50);
+    document.getElementById('dot').classList.add('running');
+    document.getElementById('status-label').textContent = 'En cours…';
+    document.getElementById('time').classList.add('running');
+    document.getElementById('topic').disabled = true;
+    document.getElementById('btn-row').innerHTML = `
+      <button class="btn btn-stop" onclick="stopTimer()">⏹ Terminer la session</button>
+      <button class="btn btn-secondary" onclick="resetTimer()" title="Annuler">✕</button>
+    `;
+  }
+
+  function stopTimer() {
+    const duration = Date.now() - startTime + elapsed;
+    clearInterval(interval);
+    running = false;
+    elapsed = 0;
+    startTime = null;
+
+    const topic = document.getElementById('topic').value.trim() || 'Session sans titre';
+    const now = new Date();
+    const session = {
+      id: Date.now(),
+      topic,
+      duration,
+      date: now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+      time: now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    };
+
+    sessions.unshift(session);
+    localStorage.setItem('study-sessions', JSON.stringify(sessions));
+
+    // Reset UI
+    document.getElementById('dot').classList.remove('running');
+    document.getElementById('status-label').textContent = 'En attente';
+    document.getElementById('time').classList.remove('running');
+    document.getElementById('topic').value = '';
+    document.getElementById('topic').disabled = false;
+    document.getElementById('time').childNodes[0].textContent = '00:00';
+    document.getElementById('time-ms').textContent = ':00';
+    document.getElementById('btn-row').innerHTML = `<button class="btn btn-primary" onclick="startTimer()">▶ Démarrer</button>`;
+
+    renderSessions();
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    running = false;
+    elapsed = 0;
+    startTime = null;
+    document.getElementById('dot').classList.remove('running');
+    document.getElementById('status-label').textContent = 'En attente';
+    document.getElementById('time').classList.remove('running');
+    document.getElementById('time').childNodes[0].textContent = '00:00';
+    document.getElementById('time-ms').textContent = ':00';
+    document.getElementById('topic').disabled = false;
+    document.getElementById('btn-row').innerHTML = `<button class="btn btn-primary" onclick="startTimer()">▶ Démarrer</button>`;
+  }
+
+  function deleteSession(id) {
+    sessions = sessions.filter(s => s.id !== id);
+    localStorage.setItem('study-sessions', JSON.stringify(sessions));
+    renderSessions();
+  }
+
+  function renderSessions() {
+    const list = document.getElementById('session-list');
+    const count = document.getElementById('session-count');
+    const statsRow = document.getElementById('stats-row');
+
+    count.textContent = sessions.length + (sessions.length <= 1 ? ' session' : ' sessions');
+
+    if (sessions.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📚</div>Aucune session pour l'instant.<br>Lance le timer pour commencer.</div>`;
+      statsRow.style.display = 'none';
+      return;
+    }
+
+    statsRow.style.display = 'flex';
+    const total = sessions.reduce((s, x) => s + x.duration, 0);
+    const avg = total / sessions.length;
+    document.getElementById('stat-total').textContent = formatDuration(total);
+    document.getElementById('stat-avg').textContent = formatDuration(avg);
+    document.getElementById('stat-count').textContent = sessions.length;
+
+    list.innerHTML = sessions.map((s, i) => `
+      <div class="session-item">
+        <span class="session-index">#${sessions.length - i}</span>
+        <div class="session-info">
+          <div class="session-topic">${escHtml(s.topic)}</div>
+          <div class="session-time-info">${s.date} à ${s.time}</div>
+        </div>
+        <span class="session-duration">${formatDuration(s.duration)}</span>
+        <button class="delete-btn" onclick="deleteSession(${s.id})" title="Supprimer">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Enter key starts/stops
+  document.getElementById('topic').addEventListener('keydown', e => {
+    if (e.key === 'Enter') running ? stopTimer() : startTimer();
+  });
+
+  renderSessions();
+</script>
+</body>
+</html>
